@@ -1,0 +1,183 @@
+name: Release
+
+# Triggered by a version tag (created via `pnpm release:patch|:minor|:major`).
+on:
+  push:
+    tags:
+      - 'v*'
+
+# Cancel an in-flight release if another tag is pushed while it runs.
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  # ─── Windows: Electron installer + win-unpacked zip ────────────────
+  electron:
+    name: Build Electron (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared types
+        run: pnpm --filter @spotstream/shared run build
+
+      # The C# hotspot must be published BEFORE electron-builder runs —
+      # it's bundled into the app via extraResources in electron-builder.yml.
+      - name: Publish C# hotspot
+        run: dotnet publish native/SpotStream.Hotspot/SpotStream.Hotspot.csproj -c Release -r win-x64 --self-contained false
+
+      - name: Build Electron app
+        run: pnpm --filter @spotstream/host electron:build
+
+      - name: Zip win-unpacked (portable build)
+        run: |
+          $version = "${{ github.ref_name }}".TrimStart('v')
+          Compress-Archive -Path "host/electron-dist/win-unpacked/*" -DestinationPath "host/electron-dist/SpotStream-win-unpacked-$version.zip" -Force
+
+      - name: Upload Electron artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: electron-artifacts
+          path: |
+            host/electron-dist/*.exe
+            host/electron-dist/*.zip
+          if-no-files-found: error
+
+  # ─── Android: signed release APK ───────────────────────────────────
+  android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared types
+        run: pnpm --filter @spotstream/shared run build
+
+      - name: Build client web assets
+        run: pnpm --filter @spotstream/client run build
+
+      - name: Sync Capacitor
+        working-directory: client
+        run: npx cap sync android
+
+      # Decode the keystore from GitHub Secrets into the signing config
+      # that build.gradle reads. If secrets are missing, the APK is unsigned.
+      - name: Configure release signing
+        env:
+          KEYSTORE_B64: ${{ secrets.SPOTSTREAM_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.SPOTSTREAM_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.SPOTSTREAM_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.SPOTSTREAM_KEY_PASSWORD }}
+        # NOTE: use printf (not a heredoc) — a YAML `run: |` block indents every
+        # line, which breaks `<<EOF` termination, and unquoted heredocs would
+        # shell-expand any `$` inside passwords.
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            mkdir -p client/android/app/signing
+            echo "$KEYSTORE_B64" | base64 -d > client/android/app/signing/spotstream.jks
+            printf 'storeFile=signing/spotstream.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+              "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > client/android/app/key.properties
+          else
+            echo "::warning::SPOTSTREAM_KEYSTORE_BASE64 not set — building an UNSIGNED APK"
+          fi
+
+      - name: Build release APK
+        working-directory: client/android
+        run: ./gradlew assembleRelease --no-daemon
+
+      # AGP names an UNSIGNED release build app-release-unsigned.apk (when no
+      # keystore secret is configured) and app-release.apk when signed — glob
+      # both so the release job never dies on a missing keystore.
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-artifact
+          path: |
+            client/android/app/build/outputs/apk/release/app-release.apk
+            client/android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+
+  # ─── Publish: GitHub Release with every artifact ───────────────────
+  release:
+    name: Create GitHub Release
+    needs: [electron, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: electron-artifacts
+          path: artifacts
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk-artifact
+          path: artifacts
+
+      - name: List artifacts
+        run: ls -lhR artifacts
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: SpotStream ${{ github.ref_name }}
+          body: |
+            ## SpotStream ${{ github.ref_name }}
+
+            ### 📦 Downloads
+            - **Windows installer** — `*.exe` (NSIS)
+            - **Windows portable** — `SpotStream-win-unpacked-*.zip`
+            - **Android** — `app-release.apk`
+
+            > The Android APK is signed with the release keystore. The Windows
+            > exe is signed with the default electron-builder cert.
+          draft: false
+          prerelease: false
+          files: |
+            artifacts/*.exe
+            artifacts/*.zip
+            artifacts/*.apk

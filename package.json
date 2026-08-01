@@ -10,6 +10,10 @@
     "preview": "pnpm --filter @spotstream/host preview",
     "electron:dev": "pnpm --filter @spotstream/host electron:dev",
     "electron:build": "pnpm --filter @spotstream/host electron:build",
+    "release:build": "node scripts/release.mjs build",
+    "release:patch": "node scripts/release.mjs patch",
+    "release:minor": "node scripts/release.mjs minor",
+    "release:major": "node scripts/release.mjs major",
     "check": "pnpm -r check",
     "lint": "pnpm -r lint"
   },

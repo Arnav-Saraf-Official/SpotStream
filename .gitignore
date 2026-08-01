@@ -46,6 +46,9 @@ client/android/local.properties
 client/android/app/release/
 *.jks
 *.keystore
+client/android/app/key.properties
+client/android/app/signing/
+
 
 # ─── IDE configs ───────────────────────────────────────
 .idea/
