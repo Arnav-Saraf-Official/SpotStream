@@ -106,8 +106,9 @@ function versionCodeFrom(v) {
 //   2. Android Studio's bundled JBR (always 21 on current versions)
 //   3. current JAVA_HOME as a last resort
 function findJavaHome() {
+  const javaBin = process.platform === 'win32' ? 'java.exe' : 'java';
   const ah = process.env.ANDROID_JAVA_HOME;
-  if (ah && existsSync(join(ah, 'bin', 'java.exe'))) return ah;
+  if (ah && existsSync(join(ah, 'bin', javaBin))) return ah;
   if (process.platform === 'win32') {
     const studioJbr = 'C:\\Program Files\\Android\\Android Studio\\jbr';
     if (existsSync(join(studioJbr, 'bin', 'java.exe'))) return studioJbr;
