@@ -1,0 +1,19 @@
+{
+  "name": "spotstream",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local Media Server - browse and stream media with zero Internet requirement",
+  "scripts": {
+    "dev": "pnpm --filter @spotstream/host dev",
+    "build": "pnpm --filter @spotstream/shared run build && pnpm --filter @spotstream/host run build && pnpm --filter @spotstream/client run build",
+    "start": "pnpm --filter @spotstream/host start",
+    "preview": "pnpm --filter @spotstream/host preview",
+    "electron:dev": "pnpm --filter @spotstream/host electron:dev",
+    "electron:build": "pnpm --filter @spotstream/host electron:build",
+    "check": "pnpm -r check",
+    "lint": "pnpm -r lint"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

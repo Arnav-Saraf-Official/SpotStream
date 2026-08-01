@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "declaration": true,
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "baseUrl": ".",
+    "paths": {
+      "@spotstream/shared": ["./src/index.ts"],
+      "@spotstream/shared/types": ["./src/types/index.ts"],
+      "@spotstream/shared/schemas": ["./src/schemas/index.ts"],
+      "@spotstream/shared/constants": ["./src/constants/index.ts"]
+    }
+  },
+  "include": ["src/**/*.ts"]
+}

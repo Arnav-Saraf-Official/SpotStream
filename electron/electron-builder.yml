@@ -1,0 +1,50 @@
+# SpotStream Electron Builder Configuration (electron-builder 26.x)
+# Electron-builder runs from host/ directory (appDir = host/)
+
+appId: com.spotstream.host
+productName: SpotStream
+copyright: Copyright © 2026 SpotStream
+
+directories:
+  output: electron-dist
+
+files:
+  - build/**/*
+  - package.json
+  - electron-main.js
+  - electron-preload.js
+  - icon.png
+  - node_modules/**/*
+  - ../shared/dist/**/*
+  - ../shared/package.json
+
+# Application icon — the multi-size .ico is generated from logo.png
+# (see host/icon.ico). NSIS requires .ico files for installer/uninstaller
+# icons; PNG only works for win.icon (electron-builder converts it).
+# Regenerate after changing logo.png:
+#   python -c "from PIL import Image; Image.open('logo.png').convert('RGBA').save('host/icon.ico', sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(128,128),(256,256)])"
+#   cp logo.png host/icon.png
+win:
+  icon: icon.ico
+  target:
+    - nsis
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: SpotStream
+  installerIcon: icon.ico
+  uninstallerIcon: icon.ico
+
+extraResources:
+  - from: ../native/SpotStream.Hotspot/bin/Release/net9.0-windows10.0.19041.0/win-x64/publish/
+    to: hotspot
+    filter:
+      - "**/*"
+
+asar: true
+asarUnpack:
+  - "build/**/*"
+compression: maximum

@@ -1,0 +1,53 @@
+# ─── Dependencies ───────────────────────────────────────
+node_modules/
+
+# ─── Build output ───────────────────────────────────────
+dist/
+build/
+.svelte-kit/
+
+# ─── Environment & secrets ─────────────────────────────
+.env
+.env.local
+
+# ─── Logs ──────────────────────────────────────────────
+*.log
+
+# ─── OS junk ───────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ─── Media cache / runtime data ────────────────────────
+thumbs/
+data/
+
+# ─── Electron packaged output (electron-builder) ───────
+host/electron-dist/
+*.blockmap
+builder-debug.yml
+
+# ─── Native hotspot host (.NET build artifacts) ────────
+native/**/bin/
+native/**/obj/
+.vs/
+*.user
+*.suo
+
+# ─── Binaries (no LFS — keep them out of git entirely) ─
+*.exe
+*.dll
+*.pdb
+
+# ─── Android / Capacitor ───────────────────────────────
+*.apk
+client/android/app/build/
+client/android/.gradle/
+client/android/local.properties
+client/android/app/release/
+*.jks
+*.keystore
+
+# ─── IDE configs ───────────────────────────────────────
+.idea/
+*.iml
+.vscode/
