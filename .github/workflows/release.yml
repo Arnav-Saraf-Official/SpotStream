@@ -82,11 +82,13 @@ jobs:
         with:
           version: 10
 
+      # Capacitor 7's Android modules require Java 21 (source/target 21).
+      # JDK 17 fails with "invalid source release: 21".
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3

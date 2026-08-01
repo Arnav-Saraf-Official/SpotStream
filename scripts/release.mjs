@@ -99,6 +99,22 @@ function versionCodeFrom(v) {
   return major * 10000 + minor * 100 + patch; // 0.1.0 → 100, 1.2.3 → 10203
 }
 
+// Capacitor 7's Android modules compile with Java 21 (source/target 21). The
+// system JAVA_HOME may point at an older JDK (e.g. 17) which fails with
+// "invalid source release: 21". Prefer a Java 21 runtime:
+//   1. explicit ANDROID_JAVA_HOME override
+//   2. Android Studio's bundled JBR (always 21 on current versions)
+//   3. current JAVA_HOME as a last resort
+function findJavaHome() {
+  const ah = process.env.ANDROID_JAVA_HOME;
+  if (ah && existsSync(join(ah, 'bin', 'java.exe'))) return ah;
+  if (process.platform === 'win32') {
+    const studioJbr = 'C:\\Program Files\\Android\\Android Studio\\jbr';
+    if (existsSync(join(studioJbr, 'bin', 'java.exe'))) return studioJbr;
+  }
+  return process.env.JAVA_HOME;
+}
+
 // ─── Version file updates ───────────────────────────────────
 
 function updateVersions(current, version) {
@@ -161,7 +177,10 @@ function buildArtifacts(version = 'local') {
   sh('pnpm --filter @spotstream/client run build');
   sh('npx cap sync android', { cwd: join(ROOT, 'client') });
   const gradlew = process.platform === 'win32' ? '.\\gradlew.bat' : './gradlew';
-  sh(`${gradlew} assembleRelease`, { cwd: join(ROOT, 'client/android') });
+  sh(`${gradlew} assembleRelease`, {
+    cwd: join(ROOT, 'client/android'),
+    env: { ...process.env, JAVA_HOME: findJavaHome() },
+  });
 
   console.log('\n═══ Artifacts ready ═══');
   console.log(`  • host/electron-dist/SpotStream Setup ${version}.exe`);
