@@ -66,7 +66,7 @@
 
     <!-- Footer -->
     <div class="px-4 py-3 border-t border-zinc-800/50">
-      <p class="text-[10px] text-zinc-600">SpotStream v0.1.0</p>
+      <p class="text-[10px] text-zinc-600">SpotStream v0.1.1</p>
     </div>
   </div>
 </aside>

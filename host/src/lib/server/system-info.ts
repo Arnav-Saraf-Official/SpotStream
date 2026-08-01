@@ -61,7 +61,7 @@ export function getSystemStatus(): SystemStatus {
   return {
     server: {
       uptime: Math.floor((Date.now() - startTime) / 1000),
-      version: '0.1.0',
+      version: '0.1.1',
       port: _settings.port,
     },
     hotspot: {

@@ -1,6 +1,6 @@
 {
   "name": "spotstream",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Local Media Server - browse and stream media with zero Internet requirement",
   "scripts": {

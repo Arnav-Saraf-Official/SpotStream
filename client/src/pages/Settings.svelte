@@ -69,7 +69,7 @@
           </div>
           <div class="flex justify-between">
             <span class="text-zinc-500">Version</span>
-            <span class="text-zinc-400 font-mono text-xs">v0.1.0</span>
+            <span class="text-zinc-400 font-mono text-xs">v0.1.1</span>
           </div>
           <div class="flex justify-between">
             <span class="text-zinc-500">Server</span>
