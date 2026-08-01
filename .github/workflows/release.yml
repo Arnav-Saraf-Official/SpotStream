@@ -127,9 +127,12 @@ jobs:
             echo "::warning::SPOTSTREAM_KEYSTORE_BASE64 not set — building an UNSIGNED APK"
           fi
 
+      # gradlew is often committed without the exec bit from Windows (mode
+      # 100644), which makes `./gradlew` fail with Permission denied on Linux.
+      # chmod defensively so CI works even if the mode regresses.
       - name: Build release APK
         working-directory: client/android
-        run: ./gradlew assembleRelease --no-daemon
+        run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon
 
       # AGP names an UNSIGNED release build app-release-unsigned.apk (when no
       # keystore secret is configured) and app-release.apk when signed — glob
